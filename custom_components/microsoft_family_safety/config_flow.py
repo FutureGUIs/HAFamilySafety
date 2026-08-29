@@ -573,9 +573,9 @@ class FamilySafetyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         regular polling path does (FamilySafetyWebAPI._warm_family_context).
 
         Doing this here avoids re-driving the browser through the HA HTTP proxy
-        for the silent Family SSO — which Microsoft implements with OAuth URLs
-        (``epctrc=/w/...``) that Home Assistant's http.security_filter middleware
-        rejects with 400 before the integration ever sees them.
+        for the silent Family SSO. The browser fallback safely encapsulates
+        Microsoft's slash-prefixed OAuth query values, but the server-side path
+        remains faster and avoids an additional interactive hop.
 
         Returns ``(family_token, family_referer, refreshed_cookies)`` on success,
         or ``None`` if the token could not be captured server-side (the caller
@@ -630,8 +630,8 @@ class FamilySafetyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="native_auth_state_lost")
 
         # Preferred path: complete the Family web session entirely server-side
-        # using the SSO cookies from the mobile OAuth phase. This bypasses the
-        # browser silent-SSO redirect that HA's security_filter blocks (400).
+        # using the SSO cookies from the mobile OAuth phase. This avoids the
+        # browser silent-SSO redirect and its additional interactive hop.
         server_side = await self._try_server_side_family_bootstrap(
             self._mobile_sso_cookies
         )
